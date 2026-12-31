@@ -1,611 +1,394 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="light">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NCODE - Gerador de Código de Barras</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- JsBarcode CDN -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-
   <style>
-    /* Smooth transitions for dark/light mode */
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      transition: background-color 0.25s ease, color 0.25s ease;
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
     }
 
-    /* Thermal receipt / print preview strip */
-    .receipt-strip {
-      background: #ffffff;
-      color: #111827;
-      width: 100%;
-      max-width: 340px;
+    .container {
+      max-width: 980px;
       margin: 0 auto;
-      padding: 20px 18px;
-      border-radius: 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
     }
 
-    .dark .receipt-strip {
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    @media (max-width: 780px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
     }
 
-    .badge-divider {
-      border: none;
-      border-top: 2px dashed #4b5563;
-      margin: 14px 0;
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
     }
 
-    /* Ensure JsBarcode SVG scales cleanly inside the strip */
-    .barcode-svg {
-      width: 100%;
-      max-width: 280px;
-      height: auto;
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
       display: block;
-      margin: 0 auto;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: var(--muted);
     }
 
-    /* Custom alert toast transition */
-    #toast-message {
-      transition: opacity 0.25s ease, transform 0.25s ease;
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 14px;
     }
 
-    /* Print styling: print ONLY the receipt strip cleanly in black/original colors */
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-weight: bold;
+      font-size: 13px;
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      flex: 1;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .cupom-lista {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .cupom {
+      width: 280px;
+      background: #ffffff;
+      color: #000000;
+      border: 1px dashed #64748b;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .marca {
+      font-size: 22px;
+      font-weight: bold;
+      color: #1d4ed8;
+      line-height: 1.1;
+    }
+
+    .marca span {
+      color: #e11d48;
+    }
+
+    .nome {
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .cargo {
+      font-size: 12px;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .usuario {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
     @media print {
-      @page {
-        margin: 6mm;
-      }
-
-      html,
       body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
+        background: #ffffff;
+        padding: 0;
       }
-
+      .card:first-child,
+      .preview-header button,
       .no-print {
         display: none !important;
       }
-
-      .print-container {
-        display: block !important;
-        width: 100% !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
+      .card {
+        border: none;
+        padding: 0;
       }
-
-      .receipt-strip {
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        padding: 4px 0 !important;
-        margin: 0 auto !important;
-        max-width: 300px !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-      }
-
-      .badge-block {
+      .cupom {
+        border: none;
         page-break-inside: avoid;
-        break-inside: avoid;
-      }
-
-      .badge-divider {
-        border-top: 1.5px dashed #000000 !important;
       }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased">
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="topbar">
+        <div class="title" id="titulo-janela">NCODE - EAN13</div>
+        <button type="button" id="btn-tema" title="Alternar tema">Tema</button>
+      </div>
 
-  <!-- Toast Notification (replaces alert()) -->
-  <div id="toast-message" class="no-print fixed top-4 right-4 z-50 pointer-events-none opacity-0 -translate-y-2 max-w-sm">
-    <div id="toast-content" class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-800">
-      <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
-      </svg>
-      <span id="toast-text">Mensagem</span>
+      <div class="field">
+        <label for="nome">NOME</label>
+        <input type="text" id="nome" value="teste" placeholder="Ex.: João Silva" />
+      </div>
+
+      <div class="field">
+        <label for="cargo">CARGO</label>
+        <select id="cargo">
+          <option value="OPERADOR" selected>OPERADOR</option>
+          <option value="GERENTE">GERENTE</option>
+          <option value="FISCAL">FISCAL</option>
+          <option value="CPD">CPD</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="codigo">CÓDIGO</label>
+        <input type="text" id="codigo" value="53491" placeholder="Digite o código" />
+      </div>
+
+      <div class="field">
+        <label for="loja">LOJAS</label>
+        <select id="loja">
+          <option value="SUPER" selected>SUPER</option>
+          <option value="HIPER">HIPER</option>
+          <option value="MIX">MIX</option>
+          <option value="ARMAZEM">ARMAZÉM</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="tipo">TIPO</label>
+        <select id="tipo">
+          <option value="EAN13" selected>EAN13</option>
+          <option value="CODE128A">Code128A</option>
+          <option value="CODE128B">CodeEAN128B</option>
+          <option value="CODE39">Code39</option>
+          <option value="CODE128">Code 128 Genérico</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="copias">CÓPIAS</label>
+        <input type="number" id="copias" min="1" max="20" value="3" />
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn-limpar">CANCELAR</button>
+        <button type="button" class="primary" id="btn-gerar">GERAR CÓDIGO</button>
+      </div>
+
+      <div class="status" id="status"></div>
     </div>
-  </div>
 
-  <!-- Main Container -->
-  <div class="max-w-6xl mx-auto px-4 py-6 sm:py-10">
-    <!-- Responsive Two-Column Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- 1. FORM PANEL (Left / Top Card) -->
-      <section class="no-print lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <!-- App Window Header Bar -->
-        <div class="bg-slate-900 dark:bg-slate-950 text-white px-5 py-3.5 flex items-center justify-between border-b border-slate-800">
-          <div class="flex items-center gap-3 min-w-0">
-            <!-- Small Barcode Icon -->
-            <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="2" y="4" width="2" height="16"/>
-                <rect x="5" y="4" width="1" height="16"/>
-                <rect x="8" y="4" width="2.5" height="16"/>
-                <rect x="12" y="4" width="1" height="16"/>
-                <rect x="14.5" y="4" width="2" height="16"/>
-                <rect x="18" y="4" width="1" height="16"/>
-                <rect x="20" y="4" width="2" height="16"/>
-              </svg>
-            </div>
-            <div class="truncate">
-              <h1 id="header-title" class="text-sm sm:text-base font-bold tracking-wide truncate">
-                NCODE - GERADOR DE CÓDIGO DE BARRAS - EAN13
-              </h1>
-              <p class="text-xs text-slate-300 font-medium">
-                Formato ativo: <span id="header-format-badge" class="text-emerald-400 font-bold">EAN13</span>
-              </p>
-            </div>
-          </div>
-          <!-- Decorative Window Dots -->
-          <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
-          </div>
-        </div>
-
-        <!-- Form Content -->
-        <form id="ncode-form" class="p-5 sm:p-6 space-y-5" novalidate>
-          <!-- Visual Banner / NCODE Graphic + Inputs Grid -->
-          <div class="flex flex-col sm:flex-row gap-6 items-center sm:items-start">
-            <!-- Stylized NCODE Logo Sticker -->
-            <div class="shrink-0 w-36 bg-white rounded-2xl p-3 border border-slate-200 shadow-md flex flex-col items-center justify-center relative overflow-hidden">
-              <!-- Sticker Fold Effect -->
-              <div class="absolute top-0 right-0 w-8 h-8 bg-gradient-to-bl from-slate-300 via-white to-slate-200 shadow-sm rounded-bl-lg"></div>
-              <svg class="w-28 h-20 text-slate-900" viewBox="0 0 120 80" fill="currentColor" aria-hidden="true">
-                <rect x="8" y="4" width="5" height="62"/>
-                <rect x="16" y="4" width="2" height="62"/>
-                <rect x="21" y="4" width="6" height="62"/>
-                <rect x="31" y="4" width="3" height="62"/>
-                <rect x="37" y="4" width="2" height="62"/>
-                <rect x="42" y="4" width="7" height="62"/>
-                <rect x="52" y="4" width="3" height="62"/>
-                <rect x="58" y="4" width="5" height="62"/>
-                <rect x="66" y="4" width="2" height="62"/>
-                <rect x="71" y="4" width="6" height="62"/>
-                <rect x="80" y="4" width="3" height="62"/>
-                <rect x="86" y="4" width="2" height="62"/>
-                <rect x="91" y="4" width="6" height="62"/>
-                <rect x="100" y="4" width="3" height="62"/>
-                <rect x="106" y="4" width="6" height="62"/>
-                <text x="60" y="78" text-anchor="middle" font-family="monospace" font-size="13" font-weight="700">0123 4565</text>
-              </svg>
-              <span class="mt-1 text-xl font-black tracking-tight text-slate-900 leading-none">NCODE</span>
-            </div>
-
-            <!-- Form Fields -->
-            <div class="w-full space-y-3.5">
-              <!-- NOME -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-nome" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Nome
-                </label>
-                <div class="sm:col-span-8">
-                  <input
-                    id="input-nome"
-                    type="text"
-                    placeholder="Digite o nome"
-                    value="teste"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  />
-                </div>
-              </div>
-
-              <!-- CARGO -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-cargo" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Cargo
-                </label>
-                <div class="sm:col-span-8">
-                  <select
-                    id="input-cargo"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  >
-                    <option value="OPERADOR" selected>OPERADOR</option>
-                    <option value="GERENTE">GERENTE</option>
-                    <option value="FISCAL">FISCAL</option>
-                    <option value="CPD">CPD</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- CÓDIGO -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-codigo" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Código
-                </label>
-                <div class="sm:col-span-8">
-                  <input
-                    id="input-codigo"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="Ex: 53491"
-                    value="53491"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  />
-                </div>
-              </div>
-
-              <!-- LOJAS -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-loja" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Lojas
-                </label>
-                <div class="sm:col-span-8">
-                  <select
-                    id="input-loja"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  >
-                    <option value="SUPER" selected>SUPER</option>
-                    <option value="HIPER">HIPER</option>
-                    <option value="MIX">MIX</option>
-                    <option value="ELETRO">ELETRO</option>
-                    <option value="ARMAZÉM">ARMAZÉM</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- TIPO -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-tipo" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Tipo
-                </label>
-                <div class="sm:col-span-8">
-                  <select
-                    id="input-tipo"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  >
-                    <option value="EAN13" selected>EAN13</option>
-                    <option value="CODE128A">Code128A</option>
-                    <option value="CODE128B">CodeEAN128B</option>
-                    <option value="CODE39">Code39</option>
-                    <option value="CODE128">Code 128 Genérico</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- CÓPIAS PARA IMPRESSÃO -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-1.5 sm:gap-3">
-                <label for="input-copias" class="sm:col-span-4 text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300 uppercase">
-                  Cópias
-                </label>
-                <div class="sm:col-span-8 flex items-center gap-2">
-                  <input
-                    id="input-copias"
-                    type="number"
-                    min="1"
-                    max="20"
-                    value="3"
-                    class="w-24 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                  />
-                  <span class="text-xs text-slate-500 dark:text-slate-400">para impressão (1 a 20)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Inline Validation Hint -->
-          <div id="format-hint" class="hidden text-xs px-3.5 py-2.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800"></div>
-
-          <!-- Bottom Action Bar -->
-          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center gap-3">
-            <!-- Dark / Light Mode Toggle -->
-            <button
-              id="btn-theme"
-              type="button"
-              title="Alternar tema claro/escuro"
-              class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-amber-500 dark:text-yellow-300 shadow-sm transition flex items-center justify-center shrink-0"
-            >
-              <!-- Moon icon (shown in light mode) -->
-              <svg id="icon-moon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
-              </svg>
-              <!-- Sun icon (shown in dark mode) -->
-              <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="4"/>
-                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
-              </svg>
-            </button>
-
-            <!-- CANCELAR -->
-            <button
-              id="btn-cancelar"
-              type="button"
-              class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold tracking-wide shadow-sm transition"
-            >
-              CANCELAR
-            </button>
-
-            <!-- GERAR CÓDIGO -->
-            <button
-              id="btn-gerar"
-              type="submit"
-              class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold tracking-wide shadow-md shadow-blue-600/20 transition"
-            >
-              GERAR CÓDIGO
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- 2. PRINTABLE PREVIEW PANEL (Right / Bottom) -->
-      <section class="print-container lg:col-span-6 bg-slate-200/70 dark:bg-slate-900/70 rounded-2xl border border-slate-300/70 dark:border-slate-800 p-5 sm:p-6 flex flex-col items-center">
-        <!-- Top Print Action Bar (hidden when printing) -->
-        <div class="no-print w-full flex flex-col sm:flex-row items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-300/70 dark:border-slate-800">
-          <div class="text-center sm:text-left">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Pré-visualização de Impressão
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Formato bobina / térmico pronto para imprimir
-            </p>
-          </div>
-          <button
-            id="btn-imprimir"
-            type="button"
-            onclick="window.print()"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-sm font-semibold shadow-md transition"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
-            </svg>
-            Imprimir Etiquetas
-          </button>
-        </div>
-
-        <!-- Centered Thermal / Receipt Printable Strip -->
-        <div id="receipt-preview" class="receipt-strip">
-          <!-- Dynamically populated badge blocks -->
-          <div id="badges-container"></div>
-        </div>
-
-        <!-- Empty State (shown after clicking CANCELAR) -->
-        <div id="empty-state" class="no-print hidden text-center py-12 px-4 text-slate-500 dark:text-slate-400">
-          <svg class="w-12 h-12 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/>
-          </svg>
-          <p class="text-sm font-medium">Nenhum código gerado ainda.</p>
-          <p class="text-xs mt-1">Preencha os campos e clique em <strong>GERAR CÓDIGO</strong>.</p>
-        </div>
-      </section>
-
+    <div class="card">
+      <div class="preview-header">
+        <div class="title">Pré-visualização para impressão</div>
+        <button type="button" id="btn-imprimir">Imprimir</button>
+      </div>
+      <div class="cupom-lista" id="cupom-lista"></div>
     </div>
   </div>
 
   <script>
-    // --- DOM References ---
-    const htmlEl = document.documentElement;
-    const form = document.getElementById('ncode-form');
-    const inputNome = document.getElementById('input-nome');
-    const inputCargo = document.getElementById('input-cargo');
-    const inputCodigo = document.getElementById('input-codigo');
-    const inputLoja = document.getElementById('input-loja');
-    const inputTipo = document.getElementById('input-tipo');
-    const inputCopias = document.getElementById('input-copias');
-    const headerTitle = document.getElementById('header-title');
-    const headerFormatBadge = document.getElementById('header-format-badge');
-    const formatHint = document.getElementById('format-hint');
+    const elNome = document.getElementById("nome");
+    const elCargo = document.getElementById("cargo");
+    const elCodigo = document.getElementById("codigo");
+    const elLoja = document.getElementById("loja");
+    const elTipo = document.getElementById("tipo");
+    const elCopias = document.getElementById("copias");
+    const elLista = document.getElementById("cupom-lista");
+    const elStatus = document.getElementById("status");
+    const elTitulo = document.getElementById("titulo-janela");
 
-    const btnTheme = document.getElementById('btn-theme');
-    const iconMoon = document.getElementById('icon-moon');
-    const iconSun = document.getElementById('icon-sun');
-    const btnCancelar = document.getElementById('btn-cancelar');
-    const btnImprimir = document.getElementById('btn-imprimir');
-
-    const receiptPreview = document.getElementById('receipt-preview');
-    const badgesContainer = document.getElementById('badges-container');
-    const emptyState = document.getElementById('empty-state');
-
-    const toastMessage = document.getElementById('toast-message');
-    const toastText = document.getElementById('toast-text');
-    let toastTimer = null;
-
-    // --- Toast Notification Helper (no alert()) ---
-    function showToast(message) {
-      toastText.textContent = message;
-      toastMessage.classList.remove('opacity-0', '-translate-y-2');
-      toastMessage.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toastMessage.classList.remove('opacity-100', 'translate-y-0');
-        toastMessage.classList.add('opacity-0', '-translate-y-2');
-    // --- Keep header title and subtitle updated when barcode type changes ---
-    function getSelectedFormatLabel() {
-      const selectedOption = inputTipo.options[inputTipo.selectedIndex];
-      return selectedOption ? selectedOption.textContent.trim() : inputTipo.value;
+    function atualizarTitulo() {
+      const textoTipo = elTipo.options[elTipo.selectedIndex].text;
+      elTitulo.textContent = "NCODE - " + textoTipo;
     }
 
-    function updateHeaderFormat(label) {
-      headerTitle.textContent = `NCODE - GERADOR DE CÓDIGO DE BARRAS - ${label}`;
-      headerFormatBadge.textContent = label;
-    }
-
-    inputTipo.addEventListener('change', () => {
-      updateHeaderFormat(getSelectedFormatLabel());
-    });
-
-    // --- Helper: Map store name to brand text displayed under the red heart ---
-    function getBrandText(loja) {
-      // Uses "mateus" for SUPER as the default MaxiPOS emblem, or lowercased store name
-      if (!loja || loja === 'SUPER') return 'mateus';
-      return loja.toLowerCase();
-    }
-
-    // --- Helper: Validate and prepare code according to JsBarcode format ---
-    function resolveBarcodeFormat(rawCode, selectedFormat) {
-      const digitsOnly = rawCode.replace(/\D/g, '');
-      formatHint.classList.add('hidden');
-      formatHint.textContent = '';
-
-      if (selectedFormat === 'EAN13') {
-        if (digitsOnly.length === 12 || digitsOnly.length === 13) {
-          return { value: digitsOnly, format: 'EAN13', label: 'EAN13' };
-        }
-        formatHint.textContent = `O formato EAN13 exige 12 ou 13 dígitos. Exibindo "${rawCode}" automaticamente em Code 128 Genérico para manter a leitura válida.`;
-        formatHint.classList.remove('hidden');
-        showToast('EAN13 exige 12–13 dígitos. Alternado para Code 128 Genérico.');
-        return { value: rawCode, format: 'CODE128', label: 'Code 128 Genérico' };
-      }
-
-      return { value: rawCode, format: selectedFormat, label: getSelectedFormatLabel() };
-    }
-
-    // --- Helper: Escape HTML to safely render user input ---
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    // --- Render Printable Receipt Strip ---
-    function generateBarcodes() {
-      const nome = inputNome.value.trim();
-      const cargo = inputCargo.value.toUpperCase();
-      const rawCodigo = inputCodigo.value.trim();
-      const loja = inputLoja.value;
-      const selectedTipo = inputTipo.value;
-      const copias = Math.min(20, Math.max(1, parseInt(inputCopias.value, 10) || 3));
-      inputCopias.value = copias;
-
-      if (!rawCodigo) {
-        showToast('Digite um CÓDIGO para gerar o código de barras.');
-        inputCodigo.focus();
+    function gerarCodigos() {
+      elStatus.textContent = "";
+      if (typeof JsBarcode === "undefined") {
+        elStatus.textContent = "Biblioteca JsBarcode não carregou. Verifique a conexão com a internet.";
         return;
       }
 
-      const displayNome = nome || 'Sem nome';
-      const brandText = getBrandText(loja);
-      const { value: barcodeValue, format: activeFormat, label: activeLabel } = resolveBarcodeFormat(rawCodigo, selectedTipo);
+      const nome = (elNome.value || "SEM NOME").trim();
+      const cargo = elCargo.value;
+      const loja = elLoja.value;
+      let codigo = (elCodigo.value || "").trim();
+      let formato = elTipo.value;
+      const copias = Math.max(1, Math.min(20, parseInt(elCopias.value, 10) || 1));
 
-      updateHeaderFormat(activeLabel);
-
-      // Build repeated badge blocks separated by dashed horizontal lines
-      let html = '<hr class="badge-divider" />';
-      for (let i = 0; i < copias; i++) {
-        html += `
-          <div class="badge-block text-center py-1">
-            <!-- Stylized Red Heart Outline + Blue Lowercase Brand Emblem -->
-            <div class="flex flex-col items-center justify-center mb-1">
-              <svg class="w-10 h-7 -mb-1" viewBox="0 0 64 46" fill="none" aria-hidden="true">
-                <path
-                  d="M32 41C32 41 10 27.5 10 14.5C10 8.5 15 4 21 4C25.5 4 29.5 6.8 32 10.8C34.5 6.8 38.5 4 43 4C49 4 54 8.5 54 14.5C54 27.5 32 41 32 41Z"
-                  stroke="#e11d48"
-                  stroke-width="6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <span class="text-2xl font-extrabold tracking-tight leading-none text-[#0088cc]">${escapeHtml(brandText)}</span>
-            </div>
-
-            <!-- Nome -->
-            <div class="text-xl font-medium text-slate-900 leading-tight mt-1">${escapeHtml(displayNome)}</div>
-
-            <!-- Cargo -->
-            <div class="text-xs font-semibold tracking-wider text-slate-700 uppercase mt-0.5 mb-1">${escapeHtml(cargo)}</div>
-
-            <!-- Barcode SVG -->
-            <svg id="barcode-${i}" class="barcode-svg"></svg>
-
-            <!-- Caption below barcode -->
-            <div class="text-xs font-mono font-medium text-slate-800 mt-0.5">
-              Usuário MaxiPOS:${escapeHtml(rawCodigo)}
-            </div>
-          </div>
-          <hr class="badge-divider" />
-        `;
+      if (!codigo) {
+        elStatus.textContent = "Informe um código para gerar.";
+        return;
       }
 
-      badgesContainer.innerHTML = html;
-      receiptPreview.classList.remove('hidden');
-      emptyState.classList.add('hidden');
-      btnImprimir.disabled = false;
-      btnImprimir.classList.remove('opacity-50', 'cursor-not-allowed');
+      if (formato === "EAN13") {
+        const apenasDigitos = codigo.replace(/\D/g, "");
+        if (apenasDigitos.length === 12 || apenasDigitos.length === 13) {
+          codigo = apenasDigitos;
+        } else {
+          formato = "CODE128";
+          elStatus.textContent = "EAN13 exige 12 ou 13 dígitos; gerado em Code 128 Genérico.";
+        }
+      }
 
-      // Render crisp SVG barcodes via JsBarcode
+      elLista.innerHTML = "";
+
       for (let i = 0; i < copias; i++) {
+        const cupom = document.createElement("div");
+        cupom.className = "cupom";
+
+        const marca = document.createElement("div");
+        marca.className = "marca";
+        marca.innerHTML = "<span>♥</span> mateus";
+
+        const nomeEl = document.createElement("div");
+        nomeEl.className = "nome";
+        nomeEl.textContent = nome;
+
+        const cargoEl = document.createElement("div");
+        cargoEl.className = "cargo";
+        cargoEl.textContent = cargo + " - " + loja;
+
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.id = "barcode-" + i;
+
+        const usuarioEl = document.createElement("div");
+        usuarioEl.className = "usuario";
+        usuarioEl.textContent = "Usuário MaxiPOS:" + codigo;
+
+        cupom.appendChild(marca);
+        cupom.appendChild(nomeEl);
+        cupom.appendChild(cargoEl);
+        cupom.appendChild(svg);
+        cupom.appendChild(usuarioEl);
+        elLista.appendChild(cupom);
+
         try {
-          JsBarcode(`#barcode-${i}`, barcodeValue, {
-            format: activeFormat,
-            lineColor: '#000000',
-            background: '#ffffff',
-            width: 2.2,
-            height: 62,
+          JsBarcode("#barcode-" + i, codigo, {
+            format: formato,
+            width: 1.8,
+            height: 55,
             displayValue: false,
-            margin: 4
+            margin: 6
           });
         } catch (err) {
-          // Graceful fallback to CODE128 if JsBarcode rejects specific characters
-          JsBarcode(`#barcode-${i}`, rawCodigo, {
-            format: 'CODE128',
-            lineColor: '#000000',
-            background: '#ffffff',
-            width: 2.2,
-            height: 62,
+          JsBarcode("#barcode-" + i, codigo, {
+            format: "CODE128",
+            width: 1.8,
+            height: 55,
             displayValue: false,
-            margin: 4
+            margin: 6
           });
-          showToast(`Não foi possível gerar em ${activeFormat}. Convertido para CODE128.`);
+          elStatus.textContent = "Aviso: usado CODE128 (" + err.message + ").";
         }
       }
     }
 
-    // --- Form Submit ---
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      generateBarcodes();
+    document.getElementById("btn-gerar").addEventListener("click", gerarCodigos);
+    document.getElementById("btn-imprimir").addEventListener("click", () => window.print());
+    document.getElementById("btn-tema").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
     });
-
-    // --- CANCELAR Button (reset form and clear preview) ---
-    btnCancelar.addEventListener('click', () => {
-      inputNome.value = '';
-      inputCargo.value = 'OPERADOR';
-      inputCodigo.value = '';
-      inputLoja.value = 'SUPER';
-      inputTipo.value = 'EAN13';
-      inputCopias.value = '3';
-      updateHeaderFormat('EAN13');
-      formatHint.classList.add('hidden');
-      formatHint.textContent = '';
-
-      badgesContainer.innerHTML = '';
-      receiptPreview.classList.add('hidden');
-      emptyState.classList.remove('hidden');
-      btnImprimir.disabled = true;
-      btnImprimir.classList.add('opacity-50', 'cursor-not-allowed');
-      inputNome.focus();
+    document.getElementById("btn-limpar").addEventListener("click", () => {
+      elNome.value = "";
+      elCodigo.value = "";
+      elCopias.value = "1";
+      elLista.innerHTML = "";
+      elStatus.textContent = "";
     });
+    elTipo.addEventListener("change", atualizarTitulo);
 
-    // --- Initialize with pre-populated sample on load ---
-    window.addEventListener('DOMContentLoaded', () => {
-      generateBarcodes();
-    });
+    atualizarTitulo();
+    gerarCodigos();
   </script>
 </body>
 </html>
