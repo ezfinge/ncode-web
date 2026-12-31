@@ -1,4 +1,4 @@
-html_content = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -366,7 +366,7 @@ html_content = """<!DOCTYPE html>
 
       const img = document.createElement("img");
       img.className = "logo-img";
-      img.src = "SUPER.png";
+      img.src = "SUPER_2.png";
       img.alt = "Logo";
 
       const fallback = document.createElement("div");
@@ -491,9 +491,6 @@ html_content = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
 
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
 
-print("index.html salvo com sucesso! Linhas:", len(html_content.splitlines()))
+print("index.html atualizado com SUPER_2.png!")
